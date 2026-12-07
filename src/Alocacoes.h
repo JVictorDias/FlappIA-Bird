@@ -1,46 +1,44 @@
+// ============================================================
+//  Alocacoes.h
+//  Cria os passaros: sprites, timer de animacao, rede neural e posicao inicial.
+// ============================================================
 
 
+// Cria UM passaro novo (sprites, timer e cerebro) e o adiciona ao array global
 void AlocarPassaro()
 {
+    // static: guarda o valor entre chamadas; serve para alternar a cor de cada passaro
     static int ControladorCor = 0;
-    int Tamanho;
 
+    // Percorre os 3 frames de animacao do passaro
     for(int i=0; i<QTD_SPRITES_BIRDS; i++)
     {
+        // Guarda no passaro o sprite do frame i usando a cor atual do ControladorCor
         Passaro[QuantidadePassaros].sprite[i] = getPassaroSprite(i, ControladorCor);
     }
 
+    // Cria o timer que controla a troca de frames da animacao
     Passaro[QuantidadePassaros].TimerFrame       = CriarTimer();
-    Passaro[QuantidadePassaros].ResetarFitness   = 1;
 
-    Passaro[QuantidadePassaros].Cerebro = RNA_CriarRedeNeural(  BIRD_BRAIN_QTD_LAYERS,
-                                                                BIRD_BRAIN_QTD_INPUT,
-                                                                BIRD_BRAIN_QTD_HIDE,
-                                                                BIRD_BRAIN_QTD_OUTPUT);
+    // cerebro novo, com pesos aleatorios (ja e o genoma inicial)
+    Passaro[QuantidadePassaros].Cerebro = ia_criarCerebro();
 
+    // Coloca o passaro na posicao inicial (0,0); a posicao real e sorteada em InicializarNovaPartida
+    InicializarPassaro(QuantidadePassaros, 0, 0);
 
-    Tamanho = RNA_QuantidadePesos(Passaro[QuantidadePassaros].Cerebro);
-
-    Passaro[QuantidadePassaros].TamanhoDNA = Tamanho;
-    Passaro[QuantidadePassaros].DNA = (double*)malloc(Tamanho*sizeof(double));
-
-    DNADaVez[QuantidadePassaros] = (double*)malloc(Tamanho*sizeof(double));
-
-    for(int j=0; j<Tamanho; j++)
-    {
-        DNADaVez[QuantidadePassaros][j] = getRandomValue();
-    }
-
-    InicializarPassaro(QuantidadePassaros, DNADaVez[QuantidadePassaros], 0, 0);
-
+    // Avanca para a proxima cor; o % faz voltar para 0 depois da ultima cor
     ControladorCor = (ControladorCor+1)%QTD_COR_BIRDS;
+    // Incrementa o contador de passaros ja alocados
     QuantidadePassaros = QuantidadePassaros + 1;
 }
 
+// Aloca a populacao inteira, um passaro por vez
 void AlocarPassaros()
 {
+    // Repete POPULACAO_TAMANHO vezes
     for(int i=0; i<POPULACAO_TAMANHO; i++)
     {
+        // Cria o passaro de indice atual
         AlocarPassaro();
     }
 }

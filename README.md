@@ -46,7 +46,7 @@ e a fonte (`assets/fontes/arial.ttf`) sao carregados a partir de `../assets/...`
 
 ```
 .
-├── src/                  codigo-fonte do jogo (.cpp, .c e .h)
+├── src/                  codigo-fonte do jogo (.cpp e .h); src/ia/ tem a IA
 ├── third_party/pig/      biblioteca grafica PIG + SDL2
 │   ├── include/          headers da PIG, SDL e SDL_image
 │   ├── lib/              bibliotecas de link (.a)
@@ -66,16 +66,34 @@ Em `src/main.cpp`, altere a macro `MODO_JOGO`:
 
 - `EVOLUCAO (0)` — treina a populacao com algoritmo genetico (padrao).
 - `TESTE (1)` — joga manualmente (controle o passaro com o teclado).
-- `DUELO (2)` — carrega a rede salva em `rede` e tenta bater o recorde.
+- `DUELO (2)` — carrega a rede salva em `build/melhor_rede_v<versao>.txt` e voce joga contra ela.
 
 ## Rede neural
 
-- Entradas (4): distancia horizontal ao cano, distancia vertical ao cano, velocidade
-  vertical do passaro e (implicitamente) o bias.
-- Ocultas: 6 neuronios com ReLU.
-- Saidas (2): pular e abrir paraquedas.
-- A cada partida, `ControlarEstadoPassaros()` consulta a rede; se todos morrerem,
-  `RandomMutations()` gera a proxima geracao.
+Todo o codigo de IA fica em `src/ia/` (detalhes em `entregaTrabalho.md`).
+
+- Entradas (7, normalizadas): distancia horizontal e vertical ate o buraco, velocidade
+  do passaro, velocidade do cano, tamanho da abertura, altura do passaro e se o
+  paraquedas esta disponivel.
+- Oculta: 8 neuronios com tanh. Saidas (2, sigmoide): pular e abrir paraquedas.
+- Quando todos morrem, `ia_fimDaGeracao()` calcula o fitness final e o algoritmo
+  genetico (torneio + crossover uniforme + mutacao gaussiana + elitismo) monta a
+  proxima geracao. Sempre que sai um recorde a rede e salva em `melhor_rede_v<versao>.txt`.
+
+## Versoes da IA e testes.txt
+
+Em `src/ia/Versoes.h` ha uma tabela com varias versoes da rede (mutacao menor/maior,
+menos neuronios, duas camadas ocultas, menos entradas, sem crossover, populacao
+diferente...). A versao 0 e a final. Para escolher, mude `VERSAO_IA_PADRAO` ou rode de
+dentro da pasta `build`:
+
+```
+FlappIA.exe 3
+```
+
+Toda vez que o jogo roda, o resultado de cada geracao (distancia, canos, canos
+vermelhos, fitness e tempo) e adicionado em `build/testes.txt`, com um cabecalho que diz
+a data e a versao usada. Veja `Relatorio.md`.
 
 ## Controles
 
@@ -84,20 +102,9 @@ Em `src/main.cpp`, altere a macro `MODO_JOGO`:
 - `Seta para cima` / `Seta para baixo`: aumenta/diminui a velocidade da simulacao
   (apenas fora do modo TESTE).
 - `ESC`: liga/desliga o desenho da tela.
+- `T`: liga/desliga o modo turbo (no EVOLUCAO ja comeca ligado; simula varios passos por
+  quadro, o treino fica bem mais rapido).
 - Fechar a janela: encerra o programa.
-
-## Dicas
-
-- Comece com `MODO_JOGO = TESTE` para conferir os controles e a visualizacao da rede.
-- Em `EVOLUCAO`, deixe rodar algumas centenas de geracoes; o grafico azul mostra a
-  evolucao do melhor passaro.
-- Ajuste `BIRD_BRAIN_QTD_HIDE` e a taxa de mutacao em `RandomMutations()` para
-  experimentar com a dificuldade de aprendizado.
-- Os pesos iniciais sao sorteados com `rand()` e nao ha `srand()` no codigo, portanto
-  a sequencia e sempre a mesma a cada execucao. Adicione `srand(time(NULL));` no
-  inicio de `main()` se quiser treinamentos diferentes a cada vez.
-- Os warnings do tipo "ISO C++ forbids converting a string constant to 'char*'" sao
-  inofensivos e nao impedem a compilacao.
 
 ## Biblioteca PIG (`third_party/pig/`)
 
@@ -107,20 +114,3 @@ headers (em `third_party/pig/include/`) que incluem a SDL2, a SDL_image e a SDL_
 expondo uma API mais amigável: janela (`PIG_CriarJogo`), sprites/objetos (`CObjeto`,
 `CAnimacao`), fontes (`PIG_CriarFonte`), timers, geometria, teclado/mouse, etc. Por isso a
 compilação é só `g++ src/main.cpp ...` (os `.cpp` da PIG são incluídos via headers).
-
-A PIG foi provavelmente criada por **Victor Dias**, do canal **Universo Programado**
-(bacharel em Ciência da Computação pela UFF, Rio de Janeiro):
-
-- YouTube: https://www.youtube.com/@UniversoProgramado
-- Site: https://universoprogramado.com/
-- GitHub: https://github.com/JVictorDias
-
-Créditos formais presentes no pacote: SDL2 (Sam Lantinga, licença zlib), SDL2_image e
-SDL2_ttf (licença zlib) e suas dependências (FreeType, libpng, libjpeg, libtiff, libwebp,
-zlib), todas de licença permissiva.
-
-## Observacoes
-
-- A versao antiga (com camera 3D, rede 2/2/1 e `std::thread`) foi removida. Se precisar
-  dela, ela ainda esta no arquivo `FlappI.A Bird.rar` original (nao incluido no build).
-- O executavel e as DLLs nao sao versionados (veja `.gitignore`).

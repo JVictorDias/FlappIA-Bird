@@ -1,379 +1,219 @@
+// ============================================================
+//  Desenhar.h
+//  Todo o desenho: cenario, passaros, canos, chao, grafico de fitness e painel da rede neural.
+// ============================================================
 
 
+// Escurece/clareia uma cor multiplicando R, G e B por um fator de intensidade
 PIG_Cor calcularCor(double Intensidade, PIG_Cor CorBase)
 {
+    // Componente vermelha
     CorBase.r = CorBase.r*Intensidade;
+    // Componente verde
     CorBase.g = CorBase.g*Intensidade;
+    // Componente azul
     CorBase.b = CorBase.b*Intensidade;
 
+    // Devolve a cor calculada
     return CorBase;
 }
 
 
+// Desenha a rede do passaro em destaque.
+// Funciona pra qualquer numero de camadas, le tudo direto do struct Rede.
+// (X,Y) e o canto de baixo da area, Y da PIG cresce pra cima.
 void DesenharRedeNeural(int X, int Y, int Largura, int Altura)
 {
-    double NeuroEntradaX[BIRD_BRAIN_QTD_INPUT];
-    double NeuroEntradaY[BIRD_BRAIN_QTD_INPUT];
-    double NeuroEscondidoX[BIRD_BRAIN_QTD_LAYERS][BIRD_BRAIN_QTD_HIDE];
-    double NeuroEscondidoY[BIRD_BRAIN_QTD_LAYERS][BIRD_BRAIN_QTD_HIDE];
-    double NeuroSaidaX[BIRD_BRAIN_QTD_OUTPUT];
-    double NeuroSaidaY[BIRD_BRAIN_QTD_OUTPUT];
+    Rede* r = MelhorPassaro->Cerebro;
+    double tamNeuronio = 20;
+    double posX[REDE_MAX_CAMADAS][16];
+    double posY[REDE_MAX_CAMADAS][16];
+    char texto[200];
 
-    double Entrada[BIRD_BRAIN_QTD_INPUT];
-    double XOrigem = X + 325;
-    double YOrigem = Y + Altura;
-    double LarguraPintura = Largura;
-    double AlturaPintura = Altura;
-    double TamanhoNeuronio = 20;
-    char String[1000];
-    int Sprite;
-    int qtdEscondidas       = MelhorPassaro->Cerebro->QuantidadeEscondidas;
-    int qtdNeuroEntrada     = MelhorPassaro->Cerebro->CamadaEntrada.QuantidadeNeuronios;
-    int qtdNeuroEscondidas  = MelhorPassaro->Cerebro->CamadaEscondida[0].QuantidadeNeuronios;
-    int qtdNeuroSaida       = MelhorPassaro->Cerebro->CamadaSaida.QuantidadeNeuronios;
+    // posicao de cada neuronio: camadas em colunas, cada coluna centralizada
+    int maior = 0;
+    for(int l=0; l<r->numCamadas; l++)
+        if(r->tamanho[l] > maior) maior = r->tamanho[l];
 
-    for(int i=0; i<BIRD_BRAIN_QTD_INPUT; i++)
+    double passoY = Altura / (double)maior;
+    double passoX = Largura / (double)(r->numCamadas - 1);
+    double meio = Y + Altura/2.0;
+
+    for(int l=0; l<r->numCamadas; l++)
     {
-        Entrada[i] = MelhorPassaro->Cerebro->CamadaEntrada.Neuronios[i].Saida;
-    }
-
-    double EscalaAltura = ((double)AlturaPintura)/(double)(qtdNeuroEscondidas-1);
-    double EscalaLargura = ((double)LarguraPintura-475)/(double)(qtdEscondidas+1);
-
-    if(PIG_meuTeclado[TECLA_BARRAESPACO])
-    {
-        sprintf(String,"[Obstáculo] Distancia Horizontal: %.2f", Entrada[0]);
-        EscreverEsquerda(String, X + 15, YOrigem - 0*EscalaAltura -5, Fonte);
-
-        sprintf(String,"[Obstáculo] Distancia Vertical: %.2f", Entrada[1]);
-        EscreverEsquerda(String, X + 15, YOrigem - 1*EscalaAltura -5, Fonte);
-
-        sprintf(String,"[Obstáculo] Velocidade: %.2f", Entrada[2]);
-        EscreverEsquerda(String, X + 15, YOrigem - 2*EscalaAltura -5, Fonte);
-
-        sprintf(String,"[Obstáculo] Abertura: %.2f", Entrada[3]);
-        EscreverEsquerda(String, X + 15, YOrigem - 3*EscalaAltura -5, Fonte);
-    }
-
-    double temp = YOrigem - (EscalaAltura*(qtdNeuroEscondidas-2))/2.0 + (EscalaAltura*(qtdNeuroSaida-1))/2.0;
-
-    sprintf(String,"Pular");
-    EscreverEsquerda(String, X + Largura - 135, temp - 0*EscalaAltura -5, Fonte);
-
-    sprintf(String,"Paraquedas");
-    EscreverEsquerda(String, X + Largura - 135, temp - 1*EscalaAltura -5, FontePequena);
-
-    /// Desenhar Conexoes
-
-    for(int i=0; i<qtdNeuroEntrada-1; i++)
-    {
-        NeuroEntradaX[i] = XOrigem;
-        NeuroEntradaY[i] = YOrigem - i*EscalaAltura;
-    }
-
-    for(int i=0; i<qtdEscondidas; i++)
-    {
-        int qtdCamadaAnterior;
-        Camada* CamadaAnterior;
-        double *XAnterior, *YAnterior;
-
-        if(i == 0)
+        for(int j=0; j<r->tamanho[l] && j<16; j++)
         {
-            qtdCamadaAnterior = qtdNeuroEntrada;
-            CamadaAnterior = &MelhorPassaro->Cerebro->CamadaEntrada;
-            XAnterior = NeuroEntradaX;
-            YAnterior = NeuroEntradaY;
+            posX[l][j] = X + l*passoX;
+            posY[l][j] = meio + ((r->tamanho[l]-1)/2.0 - j) * passoY;
         }
-        else
-        {
-            qtdCamadaAnterior = qtdNeuroEscondidas;
-            CamadaAnterior = &MelhorPassaro->Cerebro->CamadaEscondida[i-1];
-            XAnterior = NeuroEscondidoX[i-1];
-            YAnterior = NeuroEscondidoY[i-1];
-        }
+    }
 
-        for(int j=0; j<qtdNeuroEscondidas-1; j++)
+    // ligacoes: verde se o sinal que passa e positivo, vermelho se negativo.
+    // ligacao com contribuicao muito pequena fica cinza pra nao poluir
+    for(int l=1; l<r->numCamadas; l++)
+    {
+        for(int j=0; j<r->tamanho[l]; j++)
         {
-            NeuroEscondidoX[i][j] = XOrigem + (i+1)*EscalaLargura;
-            NeuroEscondidoY[i][j] = YOrigem - j*EscalaAltura;
-
-            for(int k=0; k<qtdCamadaAnterior-1; k++)
+            for(int k=0; k<r->tamanho[l-1]; k++)
             {
-                double Peso = MelhorPassaro->Cerebro->CamadaEscondida[i].Neuronios[j].Peso[k];
-                double Saida = CamadaAnterior->Neuronios[k].Saida;
-                if(Peso*Saida > 0)
-                {
-                    DesenharLinhaSimples(XAnterior[k],
-                                         YAnterior[k],
-                                         NeuroEscondidoX[i][j],
-                                         NeuroEscondidoY[i][j], VERMELHO);
-
-                }
-                else
-                {
-                    DesenharLinhaSimples(XAnterior[k],
-                                         YAnterior[k],
-                                         NeuroEscondidoX[i][j],
-                                         NeuroEscondidoY[i][j], CINZA_CLARO);
-                }
+                double sinal = rede_peso(r, l, j, k) * r->valor[l-1][k];
+                PIG_Cor cor = CINZA_CLARO;
+                if(sinal >  0.15) cor = VERDE;
+                if(sinal < -0.15) cor = VERMELHO;
+                DesenharLinhaSimples(posX[l-1][k], posY[l-1][k], posX[l][j], posY[l][j], cor);
             }
         }
     }
 
-    for(int i=0; i<qtdNeuroSaida; i++)
+    // entradas: o brilho acompanha o valor do sensor
+    for(int i=0; i<r->tamanho[0]; i++)
     {
-        int UltimaCamada = MelhorPassaro->Cerebro->QuantidadeEscondidas-1;
-        double temp = YOrigem - (EscalaAltura*(qtdNeuroEscondidas-2))/2.0 + (EscalaAltura*(qtdNeuroSaida-1))/2.0;
+        double v = fabs(r->valor[0][i]);
+        if(v > 1) v = 1;
 
-        NeuroSaidaX[i] = XOrigem + (qtdEscondidas+1)*EscalaLargura;
-        NeuroSaidaY[i] = temp - i*EscalaAltura;
-
-        for(int k=0; k<qtdNeuroEscondidas-1; k++)
-        {
-            double Peso = MelhorPassaro->Cerebro->CamadaSaida.Neuronios[i].Peso[k];
-            double Saida = MelhorPassaro->Cerebro->CamadaEscondida[UltimaCamada].Neuronios[k].Saida;
-
-            if(Peso*Saida > 0)
-            {
-                DesenharLinhaSimples(NeuroEscondidoX[UltimaCamada][k],
-                                     NeuroEscondidoY[UltimaCamada][k],
-                                     NeuroSaidaX[i],
-                                     NeuroSaidaY[i], VERMELHO);
-
-
-            }
-            else
-            {
-                DesenharLinhaSimples(NeuroEscondidoX[UltimaCamada][k],
-                                     NeuroEscondidoY[UltimaCamada][k],
-                                     NeuroSaidaX[i],
-                                     NeuroSaidaY[i], CINZA_CLARO);
-            }
-        }
-    }
-
-    /// Desenhar Neuronios
-
-    for(int i=0; i<qtdNeuroEntrada-1; i++)
-    {
-        PIG_Cor cor;
-        double Opacidade;
-
-        switch(i)
-        {
-            case 0:
-            {
-                Opacidade = fabs(Entrada[0])/800.0;
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-            case 1:
-            {
-                Opacidade = Entrada[1]/73.0;
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-            case 2:
-            {
-                Opacidade = Entrada[2]/90.0;
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-            case 3:
-            {
-                Opacidade = Entrada[3]/47.0;
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-            case 4:
-            {
-                Opacidade = Entrada[4]/8.0;
-                if(Entrada[4] > 8)
-                {
-                    Opacidade = 1;
-                }
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-            case 5:
-            {
-                Opacidade = Entrada[5]/120.0;
-                cor = calcularCor(Opacidade, BRANCO);
-            }   break;
-        }
-
-        DefinirColoracao(SpriteNeuronAtivado, cor);
-        DefinirOpacidade(SpriteLuz, Opacidade*255);
-
-        DesenharSprite(SpriteLuz,
-                       NeuroEntradaX[i],
-                       NeuroEntradaY[i],
-                       3.5*TamanhoNeuronio,
-                       3.5*TamanhoNeuronio, 0, 0);
-
-        DesenharSprite(SpriteNeuronAtivado,
-                       NeuroEntradaX[i],
-                       NeuroEntradaY[i],
-                       TamanhoNeuronio,
-                       TamanhoNeuronio, 0, 0);
-
+        DefinirColoracao(SpriteNeuronAtivado, calcularCor(0.3 + 0.7*v, BRANCO));
+        DefinirOpacidade(SpriteLuz, v*255);
+        DesenharSprite(SpriteLuz, posX[0][i], posY[0][i], 3.5*tamNeuronio, 3.5*tamNeuronio, 0, 0);
+        DesenharSprite(SpriteNeuronAtivado, posX[0][i], posY[0][i], tamNeuronio, tamNeuronio, 0, 0);
         DefinirOpacidade(SpriteLuz, 255);
         DefinirColoracao(SpriteNeuronAtivado, BRANCO);
 
-        DesenharSprite(SpriteSeta,
-                       NeuroEntradaX[i] - 56,
-                       NeuroEntradaY[i],
-                       64,
-                       12, 0, 0);
+        DesenharSprite(SpriteSeta, posX[0][i] - 56, posY[0][i], 64, 12, 0, 0);
+
+        // segurando ESPACO mostra o nome e o valor de cada sensor
+        if(PIG_meuTeclado[TECLA_BARRAESPACO])
+        {
+            sprintf(texto, "%s: %.2f", nomeSensor[versao->sensores[i]], r->valor[0][i]);
+            EscreverEsquerda(texto, posX[0][i] - 250, posY[0][i] - 5, Fonte);
+        }
     }
 
-    for(int i=0; i<qtdEscondidas; i++)
+    // ocultas (tanh) ligam acima de 0, saidas (sigmoide) acima de 0.5
+    for(int l=1; l<r->numCamadas; l++)
     {
-        for(int j=0; j<qtdNeuroEscondidas-1; j++)
+        bool saida = (l == r->numCamadas-1);
+        double limiar = saida ? 0.5 : 0.0;
+
+        for(int j=0; j<r->tamanho[l]; j++)
         {
-            Sprite = SpriteNeuronDesativado;
-            double SaidaNeuronio = MelhorPassaro->Cerebro->CamadaEscondida[i].Neuronios[j].Saida;
-            if(SaidaNeuronio > 0)
+            int spr = SpriteNeuronDesativado;
+            if(r->valor[l][j] > limiar)
             {
-                Sprite = SpriteNeuronAtivado;
-                DesenharSprite( SpriteLuz,
-                                NeuroEscondidoX[i][j],
-                                NeuroEscondidoY[i][j],
-                                3.5*TamanhoNeuronio,
-                                3.5*TamanhoNeuronio, 0, 0);
+                spr = SpriteNeuronAtivado;
+                DesenharSprite(SpriteLuz, posX[l][j], posY[l][j], 3.5*tamNeuronio, 3.5*tamNeuronio, 0, 0);
             }
-            DesenharSprite(Sprite,
-                           NeuroEscondidoX[i][j],
-                           NeuroEscondidoY[i][j],
-                           TamanhoNeuronio,
-                           TamanhoNeuronio, 0, 0);
-        }
-    }
+            DesenharSprite(spr, posX[l][j], posY[l][j], tamNeuronio, tamNeuronio, 0, 0);
 
-    for(int i=0; i<qtdNeuroSaida; i++)
-    {
-        Sprite = SpriteNeuronDesativado;
-        double SaidaNeuronio = MelhorPassaro->Cerebro->CamadaSaida.Neuronios[i].Saida;
-        if(SaidaNeuronio > 0.5)
-        {
-            Sprite = SpriteNeuronAtivado;
-            DesenharSprite(SpriteLuz,
-                       NeuroSaidaX[i],
-                       NeuroSaidaY[i],
-                       3.5*TamanhoNeuronio,
-                       3.5*TamanhoNeuronio, 0, 0);
+            if(saida && j < IA_QTD_SAIDAS)
+            {
+                sprintf(texto, "%s %.0f%%", nomeSaida[j], r->valor[l][j]*100);
+                EscreverEsquerda(texto, posX[l][j] + 18, posY[l][j] - 5, FontePequena);
+            }
         }
-        DesenharSprite(Sprite,
-                       NeuroSaidaX[i],
-                       NeuroSaidaY[i],
-                       TamanhoNeuronio,
-                       TamanhoNeuronio, 0, 0);
     }
 }
 
+// Grafico de fitness por geracao: azul = melhor, vermelho = media.
+// O ultimo ponto e a geracao que esta rodando agora.
 void DesenharGrafico(int X, int Y, double Largura, int Altura)
 {
-    SDL_Point PontosBest[LARG_GRAFICO];
-    SDL_Point PontosMedia[LARG_GRAFICO];
-    SDL_Point PontosMediaFilhos[LARG_GRAFICO];
+    SDL_Point linhaMelhor[AG_TAM_HISTORICO+1];
+    SDL_Point linhaMedia[AG_TAM_HISTORICO+1];
+    int qtd = evo.qtdHistorico + 1;
 
-    double scala;
-    double scalaHorizontal;
+    double topo = ag_melhorDaHistoria();
+    if(ia_fitnessMaximoAtual() > topo) topo = ia_fitnessMaximoAtual();
+    if(topo < 1) topo = 1;      // comeco do treino, evita dividir por zero
 
-    if(BestFitnessGeracao() > BestFitnessEver())
-    {
-        scala = BestFitnessGeracao()/(double)Altura;
-    }
-    else
-    {
-        scala = BestFitnessEver()/(double)Altura;
-    }
+    double escalaY = topo / (double)Altura;
+    double escalaX = (evo.qtdHistorico > 0) ? Largura / (double)evo.qtdHistorico : 0;
 
-    if(GeracaoCompleta == 0)
-    {
-        scalaHorizontal = 0;
-    }
-    else
-    {
-        scalaHorizontal = (double)Largura/(double)(GeracaoCompleta);
-    }
-
+    // grade
     for(int i=1; i<11; i++)
     {
-        DesenharLinhaSimples(X,
-                             Y+i*(Altura/10),
-                             X+Largura,
-                             Y+i*(Altura/10),
-                             CINZA_CLARO);
-
-        DesenharLinhaSimples(X+i*(Largura/10),
-                             Y,
-                             X+i*(Largura/10),
-                             Y+Altura,
-                             CINZA_CLARO);
+        DesenharLinhaSimples(X, Y+i*(Altura/10), X+Largura, Y+i*(Altura/10), CINZA_CLARO);
+        DesenharLinhaSimples(X+i*(Largura/10), Y, X+i*(Largura/10), Y+Altura, CINZA_CLARO);
     }
-
     DesenharLinhaSimples(X, Y, X+Largura, Y,        PRETO);
     DesenharLinhaSimples(X, Y, X,         Y+Altura, PRETO);
 
-    for(int i=0; i<GeracaoCompleta+1; i++)
+    for(int i=0; i<qtd; i++)
     {
-        int PontoX = X+1+(i*scalaHorizontal);
-        double YMedia, YBest;
-
-        if(i == GeracaoCompleta)
+        double melhor, media;
+        if(i == evo.qtdHistorico)
         {
-            YMedia = Y+1+(int)(MediaFitnessGeracao()/scala);
-            YBest = Y+1+(int)(BestFitnessGeracao()/scala);
+            melhor = ia_fitnessMaximoAtual();
+            media  = ia_fitnessMedioAtual();
         }
         else
         {
-            YMedia = Y+1+(int)(MediaFitnessPopulacao[i]/scala);
-            YBest = Y+1+(int)(BestFitnessPopulacao[i]/scala);
+            melhor = evo.histMelhor[i];
+            media  = evo.histMedia[i];
         }
 
-        DesenharPonto(PontoX, YMedia, VERMELHO, 3);
-        PontosMedia[i].x = PontoX;
-        PontosMedia[i].y = ALT_TELA - YMedia;
+        int px = X + 1 + (int)(i*escalaX);
+        int yMelhor = Y + 1 + (int)(melhor/escalaY);
+        int yMedia  = Y + 1 + (int)(media/escalaY);
 
-        DesenharPonto(PontoX, YBest,  AZUL, 3);
-        PontosBest[i].x = PontoX;
-        PontosBest[i].y = ALT_TELA - YBest;
+        DesenharPonto(px, yMedia,  VERMELHO, 3);
+        DesenharPonto(px, yMelhor, AZUL, 3);
+
+        // DesenharLinhas usa o Y da SDL (cresce pra baixo)
+        linhaMedia[i].x  = px;  linhaMedia[i].y  = ALT_TELA - yMedia;
+        linhaMelhor[i].x = px;  linhaMelhor[i].y = ALT_TELA - yMelhor;
     }
 
-    DesenharLinhas(PontosBest, GeracaoCompleta+1, AZUL);
-    DesenharLinhas(PontosMedia, GeracaoCompleta+1, VERMELHO);
+    DesenharLinhas(linhaMelhor, qtd, AZUL);
+    DesenharLinhas(linhaMedia,  qtd, VERMELHO);
 }
 
+// Desenha todos os pares de canos
 void DesenharObstaculos()
 {
+    // Percorre os obstaculos
     for(int i=0; i<QTD_OBSTACULOS; i++)
     {
+        // Se a abertura e menor ou igual a 75 (cano especial do paraquedas)...
         if(canoSuperior[i].Y - (canoInferior[i].Y + SpriteCano.Altura) <= 75)
         {
+            // Pinta o cano de vermelho
             DefinirColoracao(SpriteCano.Objeto, VERMELHO);
         }
 
+        // Desenha o cano de cima
         DesenharSprite(canoSuperior[i].sprite->Objeto,
                        canoSuperior[i].X,
                        canoSuperior[i].Y,
                        canoSuperior[i].sprite->Largura,
                        canoSuperior[i].sprite->Altura,
+                       // Sem rotacao e espelhado na vertical
                        0, 1);
 
+        // Desenha o cano de baixo
         DesenharSprite(canoInferior[i].sprite->Objeto,
                        canoInferior[i].X,
                        canoInferior[i].Y,
                        canoInferior[i].sprite->Largura,
                        canoInferior[i].sprite->Altura,
+                       // Rotacionado 180 graus e espelhado
                        180, 1);
 
+        // Se era o cano especial...
         if(canoSuperior[i].Y - (canoInferior[i].Y + SpriteCano.Altura) <= 75)
         {
+            // Restaura a cor branca
             DefinirColoracao(SpriteCano.Objeto, BRANCO);
         }
     }
 }
 
+// Desenha os tiles do chao
 void DesenharChao()
 {
+    // Percorre os tiles
     for(int i=0; i<CHAO_QUANTIDADE; i++)
     {
+        // Desenha cada tile
         DesenharSprite(chao[i].sprite->Objeto,
                        chao[i].X,
                        chao[i].Y,
@@ -383,21 +223,30 @@ void DesenharChao()
     }
 }
 
+// Pinta o fundo do ceu
 void DesenharFundo()
 {
+    // Cor azul clara do ceu (R, G, B, A)
     PIG_Cor cor = ((PIG_Cor){110,200,205,255});
+    // Retangulo que cobre a tela toda
     DesenharRetangulo(0, 0, ALT_TELA, LARG_TELA, cor);
 }
 
+// Desenha todos os passaros
 void DesenharPassaros()
 {
+    // Variaveis auxiliares do sprite
     int Frame, Largura, Altura, Sprite;
+    // Angulo do passaro
     double Angulo;
 
+    // Percorre os passaros
     for(int i=0; i<QuantidadePassaros; i++)
     {
+        // Se esta de paraquedas...
         if(Passaro[i].Estado == 2)
         {
+            // Desenha o paraquedas em cima do passaro
             DesenharSprite(SpriteParaquedas.Objeto,
                            Passaro[i].X,
                            Passaro[i].Y + SpriteBirds[0][0].Altura/2,
@@ -406,13 +255,19 @@ void DesenharPassaros()
                            0, 0);
         }
 
+        // Frame atual da animacao
         Sprite  = Passaro[i].SpriteAtual;
 
+        // ID da imagem do frame
         Frame   = Passaro[i].sprite[Sprite]->Objeto;
+        // Largura do frame
         Largura = Passaro[i].sprite[Sprite]->Largura;
+        // Altura do frame
         Altura  = Passaro[i].sprite[Sprite]->Altura;
+        // Angulo de inclinacao
         Angulo  = Passaro[i].Angulo;
 
+        // Desenha o passaro; o -20 e um ajuste visual do angulo
         DesenharSprite( Frame,
                         Passaro[i].X,
                         Passaro[i].Y,
@@ -423,10 +278,13 @@ void DesenharPassaros()
     }
 }
 
+// Desenha as nuvens
 void DesenharNuvens()
 {
+    // Percorre as nuvens
     for(int i=0; i<QTD_NUVEM; i++)
     {
+        // Desenha cada nuvem
         DesenharSprite(nuvem[i].sprite->Objeto,
                        nuvem[i].X,
                        nuvem[i].Y,
@@ -436,10 +294,13 @@ void DesenharNuvens()
     }
 }
 
+// Desenha os predios
 void DesenharPredios()
 {
+    // Percorre os predios
     for(int i=0; i<QTD_PREDIO; i++)
     {
+        // Desenha cada predio
         DesenharSprite(predio[i].sprite->Objeto,
                        predio[i].X,
                        predio[i].Y,
@@ -449,10 +310,13 @@ void DesenharPredios()
     }
 }
 
+// Desenha as arvores
 void DesenharArvores()
 {
+    // Percorre as arvores
     for(int i=0; i<QTD_ARVORE; i++)
     {
+        // Desenha cada arvore
         DesenharSprite(arvore[i].sprite->Objeto,
                        arvore[i].X,
                        arvore[i].Y,
@@ -462,58 +326,101 @@ void DesenharArvores()
     }
 }
 
+// Desenha o painel lateral (grafico + rede neural)
 void DesenharInterface()
 {
+    // Cor de fundo do painel
     PIG_Cor cor = ((PIG_Cor){110,200,205,255});
+    // X onde o painel comeca (300 px a esquerda da borda)
     double X = LARG_TELA-300;
 
+    // Fundo do painel
     DesenharRetangulo(X, 0, ALT_TELA, 300, cor);
+    // Linha separando o painel do jogo
     DesenharLinhaSimples(X,0,X,ALT_TELA,PRETO);
+    // Desenha o grafico de fitness
     DesenharGrafico(X, 0, LARG_GRAFICO, 300);
-    DesenharRedeNeural(X-220, 360, 600, 100);
+    // Desenha a rede neural do passaro em destaque
+    DesenharRedeNeural(X+70, 310, 140, 250);
 }
 
+// Desenha um frame completo do jogo
 void Desenhar()
 {
+    // Posicao Y do primeiro texto de status
     int BASE = 730;
+    // Posicao X dos textos de status
     double X = LARG_TELA-290;
 
+    // Se ESC nao desligou o desenho...
     if(DesenharTela == 1)
     {
+        // Limpa o buffer de desenho
         IniciarDesenho();
 
+        // Fundo do ceu
         DesenharFundo();
 
+        // Nuvens
         DesenharNuvens();
+        // Predios
         DesenharPredios();
+        // Arvores
         DesenharArvores();
 
+        // Passaros
         DesenharPassaros();
+        // Canos
         DesenharObstaculos();
+        // Chao
         DesenharChao();
 
+        // Painel lateral
         DesenharInterface();
 
+        // Buffer para os textos
         char String[1000];
 
-        sprintf(String,"Geração: %d", Geracao);
+        // Texto da geracao atual
+        sprintf(String,"Geraï¿½ï¿½o: %d", evo.geracao);
+        // Escreve
         EscreverEsquerda(String, X, BASE, FontePretaGrande);
 
+        // Texto do clock (periodo da simulacao)
         sprintf(String,"Clock: %f segundo", Periodo);
+        // Escreve
         EscreverEsquerda(String, X, BASE-30, FontePretaGrande);
 
+        // Rotulo da distancia recorde
         sprintf(String,"Distancia Recorde:");
+        // Escreve
         EscreverEsquerda(String, X, BASE-60, FontePretaGrande);
 
+        // Valor da distancia recorde
         sprintf(String,"%.0f pixels", DistanciaRecorde);
+        // Escreve em azul
         EscreverEsquerda(String, X+165, BASE-60, FonteAzulGrande);
 
+        // Rotulo da distancia atual
         sprintf(String,"Distancia Atual:");
+        // Escreve
         EscreverEsquerda(String, X, BASE-90, FontePretaGrande);
 
+        // Valor da distancia atual
         sprintf(String,"%.0f pixels", DistanciaAtual);
+        // Escreve
         EscreverEsquerda(String, X+165, BASE-90, FontePretaGrande);
 
+        // Situacao do algoritmo genetico
+        if(MODO_JOGO == EVOLUCAO)
+        {
+            sprintf(String,"Mutacao: %.1f%%  |  Recorde fitness: %.0f", evo.taxaMutacao*100, evo.recorde);
+            EscreverEsquerda(String, X, BASE-115, Fonte);
+            sprintf(String,"Versao %d: %s", numVersao, versao->nome);
+            EscreverEsquerda(String, X, BASE-135, Fonte);
+        }
+
+        // Mostra o frame na tela
         EncerrarDesenho();
     }
 }
