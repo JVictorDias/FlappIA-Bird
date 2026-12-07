@@ -30,3 +30,11 @@
 *.exe
 *.out
 *.app
+
+# Build output
+build/
+
+
+# Arquivos gerados pelos testes sem janela
+testes_sem_janela/testes.txt
+testes_sem_janela/melhor_rede_v*.txt
